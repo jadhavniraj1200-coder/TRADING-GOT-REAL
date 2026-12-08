@@ -2,8 +2,25 @@
 from urllib.parse import quote
 import pandas as pd
 import requests
-from config import UPSTOX_ACCESS_TOKEN
+import os
 
+def _load_upstox_token() -> str:
+    try:
+        import streamlit as st
+        if "UPSTOX_ACCESS_TOKEN" in st.secrets:
+            return str(st.secrets["UPSTOX_ACCESS_TOKEN"]).strip()
+    except Exception:
+        pass
+    env_tok = os.getenv("UPSTOX_ACCESS_TOKEN", "").strip()
+    if env_tok:
+        return env_tok
+    try:
+        from config import UPSTOX_ACCESS_TOKEN as _cfg_tok
+        return str(_cfg_tok or "").strip()
+    except Exception:
+        return ""
+
+UPSTOX_ACCESS_TOKEN = _load_upstox_token()
 BASE_URL = "https://api.upstox.com/v2"
 
 
@@ -91,3 +108,4 @@ def get_market_data(symbol: str, session: dict | None = None) -> str:
     h4_summary = _format_candles("4-Hour", h4_df)
     m15_summary = _format_candles("15-Minute", m15_df)
     return f"Symbol: {symbol}\n{h4_summary}\n\n{m15_summary}"
+
